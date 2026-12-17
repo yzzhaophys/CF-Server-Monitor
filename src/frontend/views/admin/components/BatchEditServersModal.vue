@@ -113,7 +113,7 @@
             </select>
           </BatchEditField>
           <BatchEditField :enabled="enabled.interface" :label="trans.networkInterface" @toggle="toggleField('interface', $event)">
-            <input type="text" v-model.trim="form.interface" class="form-input" :disabled="!enabled.interface" :placeholder="trans.networkInterfacePlaceholder">
+            <input type="text" v-model.trim="form.interface" class="form-input" :disabled="!enabled.interface" placeholder="eth0">
           </BatchEditField>
         </div>
 
@@ -128,7 +128,7 @@
           <BatchEditField :enabled="enabled.custom_cm" :label="settings.custom_cm_name || trans.customCm" @toggle="toggleField('custom_cm', $event)">
             <input type="text" v-model.trim="form.custom_cm" class="form-input" :disabled="!enabled.custom_cm" :placeholder="settings.custom_cm || 'gd-cm-dualstack.ip.zstaticcdn.com'">
           </BatchEditField>
-          <BatchEditField :enabled="enabled.custom_bd" :label="settings.custom_bd_name || trans.customBd" @toggle="toggleField('custom_bd', $event)">
+          <BatchEditField :enabled="enabled.custom_bd" :label="settings.custom_bd_name || 'BGP'" @toggle="toggleField('custom_bd', $event)">
             <input type="text" v-model.trim="form.custom_bd" class="form-input" :disabled="!enabled.custom_bd" :placeholder="settings.custom_bd || 'ip.zstaticcdn.com'">
           </BatchEditField>
           <BatchEditField v-for="(field, index) in ['node_1', 'node_2', 'node_3', 'node_4']" :key="field" :enabled="enabled[field]" :label="settings[`${field}_name`] || `Node ${index + 1}`" @toggle="toggleField(field, $event)">
@@ -171,7 +171,7 @@
 import { computed } from 'vue'
 import BatchEditField from './BatchEditField.vue'
 import { currentLang } from '../../../utils/i18n.js'
-import { BILLING_CYCLES, CURRENCY_OPTIONS } from '../../../utils/server.js'
+import { BILLING_CYCLES, CURRENCY_OPTIONS, getLocalizedOptionField } from '../../../utils/server.js'
 
 const form = defineModel('form', { type: Object, required: true })
 const enabled = defineModel('enabled', { type: Object, required: true })
@@ -200,10 +200,8 @@ const currencySelectOptions = computed(() => {
   ]
 })
 
-const cycleLabel = (item) => currentLang.value === 'zh' ? item.labelZh : item.labelEn
-const currencyLabel = (item) => currentLang.value === 'zh'
-  ? `${item.symbol} ${item.nameZh}`
-  : `${item.symbol} ${item.nameEn}`
+const cycleLabel = (item) => getLocalizedOptionField(item, 'label', currentLang.value)
+const currencyLabel = (item) => `${item.symbol} ${getLocalizedOptionField(item, 'name', currentLang.value)}`
 
 const hasEnabledFields = computed(() => Object.values(enabled.value).some(Boolean))
 

@@ -31,9 +31,7 @@
             @input="$emit('update:install-version', $event.target.value)"
           >
         </div>
-      </div>
 
-      <div v-if="targetOs !== 'docker'" class="form-row">
         <div v-if="targetOs === 'linux'" class="form-group flex-1">
           <label class="form-label">
             {{ trans.installMode }}
@@ -44,7 +42,9 @@
             <option value="cfsm-user">{{ trans.installModeCfsmUser }}</option>
           </select>
         </div>
+      </div>
 
+      <div v-if="targetOs !== 'docker'" class="form-row">
         <div class="form-group flex-1">
           <label class="form-label">
             {{ trans.ghProxy }}
@@ -61,6 +61,36 @@
             class="form-input mt-2"
             :placeholder="trans.ghProxyPlaceholder"
             @input="$emit('update:install-gh-proxy', $event.target.value)"
+          >
+        </div>
+
+        <div class="form-group flex-1">
+          <label class="form-label">
+            {{ trans.installInstance }}
+            <HelpTooltip :text="trans.installInstanceTip" />
+          </label>
+          <input
+            type="text"
+            :value="installInstance"
+            class="form-input"
+            maxlength="32"
+            :placeholder="trans.installInstancePlaceholder"
+            @input="$emit('update:install-instance', $event.target.value)"
+          >
+          <p v-if="instanceHasInvalidChars" class="text-red text-sm">{{ trans.instanceNameInvalid }}</p>
+        </div>
+
+        <div class="form-group flex-1">
+          <label class="form-label">
+            {{ trans.pingSource }}
+            <HelpTooltip :text="trans.pingSourceTip" />
+          </label>
+          <input
+            type="text"
+            :value="pingSource"
+            class="form-input"
+            placeholder="192.0.2.10"
+            @input="$emit('update:ping-source', $event.target.value)"
           >
         </div>
       </div>
@@ -123,7 +153,7 @@
           <span class="config-value">{{ isBlank(customCm) ? '-' : customCm }}</span>
         </div>
         <div class="config-row">
-          <span class="config-label">{{ settings.custom_bd_name || trans.customBd }}</span>
+          <span class="config-label">{{ settings.custom_bd_name || 'BGP' }}</span>
           <span class="config-value">{{ isBlank(customBd) ? '-' : customBd }}</span>
         </div>
         <div v-for="(node, index) in [node1, node2, node3, node4]" :key="index" class="config-row">
@@ -132,7 +162,6 @@
       </div>
 
       <div class="form-group">
-        <label class="form-label">{{ trans.installCommand }}</label>
         <div class="cmd-output-wrapper" :class="{ copied: copiedCmd }">
           <span class="cmd-prompt">{{ targetOs === 'windows' ? 'PS' : '$' }}</span>
           <pre class="cmd-output">{{ installCommand }}</pre>
@@ -141,7 +170,7 @@
 
       <div class="modal-footer flex-justify-between">
         <div class="flex items-center gap-2">
-          <button @click="$emit('copy-cmd')" class="btn btn-primary">{{ copiedCmd ? '✅ ' + trans.copied : '📋 ' + trans.copy }}</button> <button @click="$emit('open-edit-from-copy')" class="btn btn-blue">✏️ {{ trans.edit }}</button>
+          <button @click="$emit('copy-cmd')" class="btn btn-primary">{{ copiedCmd ? '✅ ' + trans.copied : '📋 ' + trans.copy }}</button> &nbsp; <button @click="$emit('open-edit-from-copy')" class="btn btn-blue">✏️ {{ trans.edit }}</button>
         </div>
         <button @click="$emit('close')" class="btn">{{ trans.cancel }}</button>
       </div>
@@ -152,6 +181,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import HelpTooltip from '../../../components/HelpTooltip.vue'
+import { hasInvalidInstanceChars } from '../../../utils/instance-command.js'
 
 const props = defineProps({
   trans: { type: Object, required: true },
@@ -162,6 +192,8 @@ const props = defineProps({
   installMode: { type: String, default: 'current-user' },
   installGhProxy: { type: String, default: '' },
   installVersion: { type: String, default: '' },
+  installInstance: { type: String, default: '' },
+  pingSource: { type: String, default: '' },
   collectInterval: { type: [Number, String], default: 0 },
   reportInterval: { type: [Number, String], default: 60 },
   wssReportInterval: { type: [Number, String], default: 2 },
@@ -188,7 +220,9 @@ const emit = defineEmits([
   'update:target-os',
   'update:install-mode',
   'update:install-gh-proxy',
-  'update:install-version'
+  'update:install-version',
+  'update:install-instance',
+  'update:ping-source'
 ])
 
 const CUSTOM_GH_PROXY_VALUE = '__custom__'
@@ -225,6 +259,7 @@ const selectedGhProxy = computed({
 })
 
 const showCustomGhProxy = computed(() => selectedGhProxy.value === CUSTOM_GH_PROXY_VALUE)
+const instanceHasInvalidChars = computed(() => hasInvalidInstanceChars(props.installInstance))
 const effectivePingMode = computed(() => (
   props.targetOs === 'linux' && props.installMode === 'cfsm-user'
     ? 'tcp'
